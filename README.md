@@ -1,5 +1,7 @@
 # 多线程聊天室实验工程
 
+GitHub 仓库：<https://github.com/Daniel-noTsuki/qt-multithread-chat-lab4>
+
 工程包含 `server` 和 `client` 两个 Qt Widgets 子项目。服务器为每个 TCP 连接创建一个 `ClientWorker`，并把它移动到独立 `QThread`；服务器主线程只维护用户表和消息路由。客户端和服务器使用“每行一个紧凑 JSON 对象”的帧格式，能够处理粘包、拆包、正常退出和异常断开。
 
 ## 构建
@@ -26,4 +28,3 @@ make -j4
 ./server/ChatServer.app/Contents/MacOS/ChatServer --headless --port 45454
 python3 tests/multiclient_test.py
 ```
-
