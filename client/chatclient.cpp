@@ -22,6 +22,8 @@ void ChatClient::connectToServer(const QString &host, quint16 port, const QStrin
     if (m_socket.state() != QAbstractSocket::UnconnectedState)
         m_socket.abort();
     m_nickname = nickname.trimmed();
+    m_loggedIn = false;
+    m_hadSocketError = false;
     emit stateTextChanged(QStringLiteral("正在连接 %1:%2……").arg(host).arg(port), false);
     m_socket.connectToHost(host, port);
 }
@@ -62,7 +64,11 @@ void ChatClient::connected()
 
 void ChatClient::disconnected()
 {
-    emit stateTextChanged(QStringLiteral("已与服务器断开"), false);
+    if (!m_hadSocketError)
+        emit stateTextChanged(m_loggedIn
+                                  ? QStringLiteral("已与服务器断开")
+                                  : QStringLiteral("连接未建立"),
+                              false);
 }
 
 void ChatClient::readAvailableData()
@@ -84,8 +90,10 @@ void ChatClient::readAvailableData()
             continue;
         }
         const QJsonObject object = document.object();
-        if (object.value(QStringLiteral("type")).toString() == QStringLiteral("login_ack"))
+        if (object.value(QStringLiteral("type")).toString() == QStringLiteral("login_ack")) {
+            m_loggedIn = true;
             emit stateTextChanged(QStringLiteral("已登录：%1").arg(object.value(QStringLiteral("name")).toString()), true);
+        }
         emit jsonArrived(object);
     }
 }
@@ -93,7 +101,11 @@ void ChatClient::readAvailableData()
 void ChatClient::socketError(QAbstractSocket::SocketError error)
 {
     Q_UNUSED(error)
-    emit stateTextChanged(QStringLiteral("连接失败：%1").arg(m_socket.errorString()), false);
+    m_hadSocketError = true;
+    const QString prefix = m_loggedIn
+        ? QStringLiteral("连接中断：")
+        : QStringLiteral("连接失败：");
+    emit stateTextChanged(prefix + m_socket.errorString(), false);
 }
 
 void ChatClient::sendObject(const QJsonObject &object)

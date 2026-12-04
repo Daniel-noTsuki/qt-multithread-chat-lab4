@@ -33,7 +33,8 @@ private:
     QTcpSocket m_socket;
     QByteArray m_receiveBuffer;
     QString m_nickname;
+    bool m_loggedIn = false;
+    bool m_hadSocketError = false;
 };
 
 #endif
-

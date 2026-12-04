@@ -2,7 +2,7 @@
 
 GitHub 仓库：<https://github.com/Daniel-noTsuki/qt-multithread-chat-lab4>
 
-工程包含 `server` 和 `client` 两个 Qt Widgets 子项目。服务器为每个 TCP 连接创建一个 `ClientWorker`，并把它移动到独立 `QThread`；服务器主线程只维护用户表和消息路由。客户端和服务器使用“每行一个紧凑 JSON 对象”的帧格式，能够处理粘包、拆包、正常退出和异常断开。
+工程包含 `server` 和 `client` 两个 Qt Widgets 子项目。服务器为每个 TCP 连接创建一个 `ClientWorker`，并把它移动到独立 `QThread`；服务器主线程只维护用户表和消息路由。客户端和服务器使用“每行一个紧凑 JSON 对象”的帧格式，能够处理广播、私聊、粘包、拆包、正常退出和异常断开。客户端会区分连接失败与登录后的连接中断，并支持服务器恢复后重新连接。
 
 ## 构建
 

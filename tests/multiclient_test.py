@@ -76,6 +76,21 @@ def main():
     clients[1].collect(0.5)
     print("PASS 3: 连续发送20条消息，顺序正确且数量为20")
 
+    clients[0].send({"type": "message", "text": "仅远山可见的私聊", "target": "远山"})
+    private_items = [client.collect() for client in clients]
+    private_delivered = [
+        sum(
+            1
+            for message in items
+            if message.get("type") == "message"
+            and message.get("text") == "仅远山可见的私聊"
+            and message.get("private") is True
+            and message.get("target") == "远山"
+        )
+        for items in private_items
+    ]
+    assert private_delivered == [1, 0, 1], private_delivered
+
     clients[1].close_gracefully()
     time.sleep(0.3)
     left_after_graceful = clients[0].collect()
@@ -90,10 +105,10 @@ def main():
     survivor = clients[0].collect()
     assert sum(1 for m in survivor if m.get("text") == "异常断线后服务器仍可用") == 1
     print("PASS 5: 客户端异常断开后服务器未崩溃，剩余客户端仍可收发")
+    print("PASS 6: 私聊只送达发送者和目标客户端，非目标客户端未收到")
 
     clients[0].close_gracefully()
 
 
 if __name__ == "__main__":
     main()
-
