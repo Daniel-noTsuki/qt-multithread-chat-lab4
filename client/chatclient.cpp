@@ -100,12 +100,28 @@ void ChatClient::readAvailableData()
 
 void ChatClient::socketError(QAbstractSocket::SocketError error)
 {
-    Q_UNUSED(error)
     m_hadSocketError = true;
-    const QString prefix = m_loggedIn
-        ? QStringLiteral("连接中断：")
-        : QStringLiteral("连接失败：");
-    emit stateTextChanged(prefix + m_socket.errorString(), false);
+    QString message;
+    if (!m_loggedIn) {
+        switch (error) {
+        case QAbstractSocket::HostNotFoundError:
+            message = QStringLiteral("找不到服务器，请检查服务器地址");
+            break;
+        case QAbstractSocket::SocketTimeoutError:
+            message = QStringLiteral("连接超时，请检查网络和端口");
+            break;
+        case QAbstractSocket::ConnectionRefusedError:
+        case QAbstractSocket::RemoteHostClosedError:
+        default:
+            message = QStringLiteral("连接被拒绝，请确认服务器已启动");
+            break;
+        }
+    } else {
+        message = error == QAbstractSocket::RemoteHostClosedError
+            ? QStringLiteral("服务器已关闭，连接中断")
+            : QStringLiteral("网络异常，连接中断");
+    }
+    emit stateTextChanged(message, false);
 }
 
 void ChatClient::sendObject(const QJsonObject &object)

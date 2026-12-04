@@ -4,6 +4,7 @@
 #include <QHash>
 #include <QJsonObject>
 #include <QObject>
+#include <QSemaphore>
 #include <QTcpServer>
 
 class ClientWorker;
@@ -41,9 +42,9 @@ private:
     void writeLog(const QString &message);
 
     QTcpServer m_tcpServer;
+    QSemaphore m_connectionSlots;
     QHash<ClientWorker *, QThread *> m_threads;
     QHash<ClientWorker *, QString> m_users;
 };
 
 #endif
-

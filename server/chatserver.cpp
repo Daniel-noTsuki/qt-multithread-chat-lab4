@@ -7,7 +7,8 @@
 #include <QThread>
 
 ChatServer::ChatServer(QObject *parent)
-    : QObject(parent)
+    : QObject(parent),
+      m_connectionSlots(3)
 {
     connect(&m_tcpServer, &QTcpServer::newConnection,
             this, &ChatServer::acceptConnection);
@@ -59,6 +60,12 @@ void ChatServer::acceptConnection()
     while (m_tcpServer.hasPendingConnections()) {
         QTcpSocket *pending = m_tcpServer.nextPendingConnection();
         const qintptr descriptor = pending->socketDescriptor();
+        if (!m_connectionSlots.tryAcquire()) {
+            writeLog(QStringLiteral("连接数已达上限（3），拒绝socketDescriptor=%1").arg(descriptor));
+            pending->disconnectFromHost();
+            pending->deleteLater();
+            continue;
+        }
         pending->setParent(nullptr);
 
         QThread *thread = new QThread(this);
@@ -85,6 +92,9 @@ void ChatServer::acceptConnection()
                         worker->closeConnection();
                 }, Qt::QueuedConnection);
         connect(thread, &QThread::finished, worker, &QObject::deleteLater);
+        connect(thread, &QThread::finished, this, [this, descriptor]() {
+            writeLog(QStringLiteral("连接工作线程已退出，socketDescriptor=%1").arg(descriptor));
+        });
         connect(thread, &QThread::finished, thread, &QObject::deleteLater);
 
         thread->start();
@@ -182,6 +192,7 @@ void ChatServer::removeClient(ClientWorker *worker, const QString &reason)
     const QString nickname = m_users.take(worker);
     QThread *thread = m_threads.take(worker);
     disconnect(this, nullptr, worker, nullptr);
+    m_connectionSlots.release();
     thread->quit();
 
     if (!nickname.isEmpty()) {

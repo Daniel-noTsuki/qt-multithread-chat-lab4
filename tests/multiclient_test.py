@@ -59,6 +59,16 @@ def main():
     assert counts == [3, 3, 3], counts
     print("PASS 1: 三个客户端同时在线，三端用户列表均为3人")
 
+    extra = socket.create_connection((HOST, PORT), timeout=2)
+    extra.settimeout(1)
+    try:
+        rejected = extra.recv(1) == b""
+    except (ConnectionResetError, BrokenPipeError):
+        rejected = True
+    finally:
+        extra.close()
+    assert rejected, "第4个连接未被QSemaphore限制"
+
     clients[0].send({"type": "message", "text": "并发测试-唯一广播", "target": "所有人"})
     delivered = []
     for client in clients:
@@ -106,6 +116,7 @@ def main():
     assert sum(1 for m in survivor if m.get("text") == "异常断线后服务器仍可用") == 1
     print("PASS 5: 客户端异常断开后服务器未崩溃，剩余客户端仍可收发")
     print("PASS 6: 私聊只送达发送者和目标客户端，非目标客户端未收到")
+    print("PASS 7: QSemaphore将并发连接上限限制为3，第4个连接被拒绝")
 
     clients[0].close_gracefully()
 
