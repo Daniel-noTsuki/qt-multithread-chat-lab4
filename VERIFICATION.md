@@ -16,4 +16,4 @@ PASS 4: 客户端主动退出后，在线列表更新为2人
 PASS 5: 客户端异常断开后服务器未崩溃，剩余客户端仍可收发
 ```
 
-GitHub 私有仓库：<https://github.com/Daniel-noTsuki/qt-multithread-chat-lab4>，默认分支为 `main`，本记录已随源码推送。测试视频仍需作者在最终提交环境中自行录制。
+GitHub 公开仓库：<https://github.com/Daniel-noTsuki/qt-multithread-chat-lab4>，默认分支为 `main`，本记录已随源码推送。
