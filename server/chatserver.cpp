@@ -6,9 +6,13 @@
 #include <QJsonDocument>
 #include <QThread>
 
+namespace {
+const int MaxConcurrentConnections = 3;
+}
+
 ChatServer::ChatServer(QObject *parent)
     : QObject(parent),
-      m_connectionSlots(3)
+      m_connectionSlots(MaxConcurrentConnections)
 {
     connect(&m_tcpServer, &QTcpServer::newConnection,
             this, &ChatServer::acceptConnection);
@@ -61,7 +65,8 @@ void ChatServer::acceptConnection()
         QTcpSocket *pending = m_tcpServer.nextPendingConnection();
         const qintptr descriptor = pending->socketDescriptor();
         if (!m_connectionSlots.tryAcquire()) {
-            writeLog(QStringLiteral("连接数已达上限（3），拒绝socketDescriptor=%1").arg(descriptor));
+            writeLog(QStringLiteral("连接数已达上限（%1），拒绝socketDescriptor=%2")
+                         .arg(MaxConcurrentConnections).arg(descriptor));
             pending->disconnectFromHost();
             pending->deleteLater();
             continue;
